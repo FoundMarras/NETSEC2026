@@ -156,8 +156,8 @@ async def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=4433)
-    parser.add_argument("--certificate", default="cert.pem")
-    parser.add_argument("--private-key", dest="private_key", default="key.pem")
+    parser.add_argument("--certificate", default="server.crt")
+    parser.add_argument("--private-key", dest="private_key", default="server.key")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO)
