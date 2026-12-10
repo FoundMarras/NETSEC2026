@@ -5,13 +5,16 @@ import subprocess
 from collections import defaultdict
 import zlib
 
+#handles read from the capture
 CHALLANGE_HANDLE = 0x0022
 COMMAND_HANDLE = 0x0025
 STATUS_HANDLE = 0x0027
+
 OPCODE_UNLOCK = 0x01
 
 def obtain_key():
-    
+
+    #extract the frames carrying a value excluding the CCCD write
     result = subprocess.run(
         [
             "/Applications/Wireshark.app/Contents/MacOS/tshark","-2", "-r", "capture-8.pcap",
@@ -27,8 +30,8 @@ def obtain_key():
 
     rows = result.stdout
 
+    # group the values by connection access address
     connections = defaultdict(list)
-
     for row in rows.splitlines():
         if row != "":
             row_values = row.split(",")
@@ -48,6 +51,8 @@ def obtain_key():
         challenge = bytes.fromhex(ch_hex)
         command = bytes.fromhex(cm_hex)
         status = bytes.fromhex(st_hex)
+
+        #the full plaintext is known
         plaintext = bytes([0x00])+ new_counter_b + challenge
         crc_int = zlib.crc32(plaintext) & 0xffffffff
         plaintext += crc_int.to_bytes(4,"little")
@@ -57,6 +62,7 @@ def obtain_key():
 
     return key,max_counter.to_bytes(2,"little")
 
+#build a complete encrypted command frame
 def build_frame(key, counter,op_unlock, challenge):
     plaintext = op_unlock + counter.to_bytes(2, "little") + challenge
     crc_int = zlib.crc32(plaintext) & 0xffffffff
@@ -98,6 +104,7 @@ def handle_client(client_socket,key, counter):
                 continue
             else:
                 if int(handle,16) == CHALLANGE_HANDLE:
+                    #build the unlock frame and send it
                     new_frame = build_frame(key,counter,bytes([OPCODE_UNLOCK]),bytes.fromhex(frame))
                     response = f"WRITE 0x{COMMAND_HANDLE:04x} {new_frame.hex()}\n"
 
@@ -110,11 +117,11 @@ def handle_client(client_socket,key, counter):
     client_socket.close()
 
 key, b_counter = obtain_key()
-counter = int.from_bytes(b_counter,"little") + 1
+counter = int.from_bytes(b_counter,"little") + 1 #start from the highest counter the lock has seen + 1
 while True: 
     client, addr = server.accept() 
     print(f"[+] Accepted connection from: {addr[0]}:{addr[1]}")
 
     client_handler = threading.Thread(target=handle_client, args=(client,key, counter))
-    counter += 1
+    counter += 1 #increase the count on every connection
     client_handler.start() 
