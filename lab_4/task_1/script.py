@@ -1,6 +1,6 @@
 import subprocess
 
-
+#extract the btatt.value of ENV-MeetingRoom's log notifications
 result = subprocess.run(
     [
         "/Applications/Wireshark.app/Contents/MacOS/tshark","-2", "-r", "capture-8.pcap",
@@ -18,12 +18,13 @@ values={}
 
 for row in rows.splitlines():
     number = bytes.fromhex(row.strip())[:2]
-    seq = int.from_bytes(number, byteorder="little")
+    seq = int.from_bytes(number, byteorder="little") #first 2 bytes = sequence number
     text= bytes.fromhex(row.strip())
-    values[seq] = text[2:]
+    values[seq] = text[2:] # the rest is the text
 
 stringa=b""
 
+#concatenate the pieces in seq order to rebuild the log
 for value in sorted(values):
     stringa+= values.get(value)
 
