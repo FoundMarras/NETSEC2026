@@ -221,4 +221,6 @@ __marimo__/
 
 report_template*
 
+~$report_template*
+
 .DS_Store
