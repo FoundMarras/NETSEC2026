@@ -74,7 +74,7 @@ class testHTTPServer_RequestHandler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
 
-            #must be an object with a string "text"
+            #must be an object with a "text" field
             if not isinstance(data,dict) or not isinstance(data.get("text"),str):
                 self.send_response(400)
                 self.send_header('Content-Length','0')
