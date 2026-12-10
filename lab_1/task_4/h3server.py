@@ -49,7 +49,7 @@ def start_tcp_server(certfile, keyfile):
 
 #HTTP/3 SERVER, port 4433, UDP
 
-#One istance of this class is created for each client connection
+#One instance of this class is created for each client connection
 class Http3ServerProtocol(QuicConnectionProtocol):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -57,7 +57,7 @@ class Http3ServerProtocol(QuicConnectionProtocol):
         self._http: Optional[H3Connection] = None
         # ALPN protocol chosen during the handshake
         self._alpn: Optional[str] = None
-        #One QUIC connectionn carries many requests, one per stream, so we kept the stream stat in two dicts keyed by stream_id
+        #One QUIC connection carries many requests, one per stream, so we kept the stream stat in two dicts keyed by stream_id
         #_bodies: stores the body of each request, which can arrive split into several pieces on its stream
         self._bodies: Dict[int, bytearray] = {}
         #_req_meta: stores method and path of each request, because the body pieces that arrive later don't contain them
@@ -69,7 +69,7 @@ class Http3ServerProtocol(QuicConnectionProtocol):
         #Handshake done and client chose HTTP/3
         if isinstance(event, HandshakeCompleted) and event.alpn_protocol in H3_ALPN:
             self._alpn = event.alpn_protocol
-            #QUIC event only carry raw stream bytes, H3Connection parses them into HTTP/3 events
+            #QUIC events only carry raw stream bytes, H3Connection parses them into HTTP/3 events
             self._http = H3Connection(self._quic)
 
         if self._http is not None:
@@ -79,7 +79,7 @@ class Http3ServerProtocol(QuicConnectionProtocol):
     def handle_h3_event(self, event: H3Event) -> None:
         # Handle the Headers
         # read method and path and save them for this stream
-        # if the method carries a body, create a buffer otherwise responde
+        # if the method carries a body, create a buffer otherwise respond
         if isinstance(event, HeadersReceived):
             headers = {k.lower(): v for k, v in event.headers}
             method = headers.get(b":method", b"").decode()
@@ -100,7 +100,7 @@ class Http3ServerProtocol(QuicConnectionProtocol):
                 self._respond(sid, method, path, body=b"")
                 self._req_meta.pop(sid, None)
         #Handle the body
-        #append each piece to its stream's buffer and, when the last piece arrives, responde and remove the stream's state
+        #append each piece to its stream's buffer and, when the last piece arrives, respond and remove the stream's state
         elif isinstance(event, DataReceived):
             sid = event.stream_id
 
